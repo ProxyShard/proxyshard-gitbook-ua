@@ -69,7 +69,6 @@ UDP не працює на [Standard Residential](residential-proxies/standard-r
 | Великобританія :flag\_gb: | Усі оператори   |
 | Ірландія :flag\_ie:       | Vodafone        |
 | Німеччина :flag\_de:      | Усі оператори   |
-| Нідерланди :flag\_nl:     | Vodafone        |
 | Франція :flag\_fr:        | Усі оператори   |
 | Італія :flag\_it:         | Vodafone, WIND  |
 | Польща :flag\_pl:         | Orange          |
