@@ -19,7 +19,7 @@
 openapi: 3.0.3
 info:
   title: "Платіж за API користувача ShardX"
-  version: 1.3.1
+  version: 1.4.3
 servers:
   - url: https://user-api.shardx.com
 security:
@@ -30,7 +30,48 @@ tags:
   - name: Datacenter & ISP Proxies
     description: Операції для датацентрових та ISP проксі
   - name: Residential Proxies
-    description: Операції для резидентських проксі
+    description: |
+      Методи резидентських проксі. Кожен метод резидентських проксі вибирає ваше замовлення за `proxy_type`: `standart`, `premium` або `unlimited`; якщо активного замовлення цього пакета немає, відповідь: 400 звичайним текстом.
+
+      **Оновлення замовлення.** Нові можливості (профілі, посилання ротації IP, формат рядка реселера, додаткові параметри рядка проксі, описані нижче, і додаткові поля, позначені в цьому довіднику) стають доступні після оновлення пакета вашого замовлення. Оновлення не ламає наявні інтеграції: шляхи, параметри й поля залишаються тими самими та зберігають своє значення; нові поля лише додаються. Відомості про замовлення (`GET /user/api/proxies/profile`) показують, чи вже має замовлення нові можливості: `plan` з'являється після оновлення замовлення, а `features_new` показує, чи ввімкнено для нього профілі та формат рядка реселера.
+
+      **Відомості про замовлення та профілі.** `GET /user/api/proxies/profile` повертає відомості про замовлення пакета: трафік, пароль і логін проксі, параметри пакета (`features`). Профілі (`/user/api/proxies/profiles`) це збережені налаштування рядка проксі для замовлення, кожен із власним логіном або власним IP-портом.
+
+      **Рядок проксі (після оновлення).** Хост і порти ті самі, що й у вашого замовлення (HTTP `8080`, SOCKS5 `1080`). Пароль: `proxy_password` із відомостей про замовлення (`GET /user/api/proxies/profile`) або пароль саб-користувача. Ім'я користувача: ваш логін (`proxy_username` або `username` саб-користувача), після якого за потреби йдуть пари `-key-value`, наприклад `mylogin-country-us-region-texas-city-dallas-sid-ab12cd34-ttl-1800`:
+      * `country` (ISO-код або `any`), `region`, `city`, `isp`, `asn`: коди з методів локацій (`/user/api/proxies/countries`, `regions`, `cities`, `isps`); дефіс усередині значення неможливий;
+      * `sid`: ідентифікатор sticky-сесії `[A-Za-z0-9_]{1,64}` (з урахуванням регістру); без нього кожне з'єднання може отримати новий IP; `ttl`: скільки утримується sticky-IP, у секундах (`ttl-1800`) або у вигляді `XhYmZs` (`ttl-30m`);
+      * лише `premium`: `session_mode-1` (перехід на інший IP, коли пристрій зникає; режим за замовчуванням) або `session_mode-2` (суворий режим: IP зберігається), а також `os` (`windows`, `macos`, `linux`, `android`, `ios`);
+      * `speed` (`medium`, `high`; лише для sticky), `speedmode` (`first`, `window`, `all`), `fallback` (`best`);
+      * `type-mobile`: мобільний ISP зазначеної локації (`premium`, країна обов'язкова);
+      * `udp`: прапорець без значення; sticky-сесія отримує IP з підтримкою UDP, тому TCP і UDP цієї сесії виходять через один IP; якщо такого IP немає, запит відхиляється з кодом `4004`.
+
+      Які з `speed`/`type`/`os`/`isp` обслуговує пакет, зазначено в `features` відомостей про замовлення (`GET /user/api/proxies/profile`); вимкнений параметр ігнорується. Невідомі ключі зі значенням ігноруються. Логін профілю (`rp_…`) або його IP-порт замінює параметри (див. методи профілів). Реселери можуть перейменувати ключі та роздільники (`/user/api/proxies/login-format`).
+
+      **Коди помилок проксі.** Коли проксі відхиляє з'єднання, HTTP-клієнт отримує статус із таблиці з порожнім тілом і двома заголовками: `X-Error-Code` (код) і `X-Error-Message` (його текст); у `407` є також заголовок `Proxy-Authenticate: Basic realm="proxy"`. SOCKS5-клієнт отримує відповідь із таблиці (у SOCKS5 немає тексту: орієнтуйтеся на відповідь і за потреби повторіть запит через HTTP, щоб дізнатися код). Відповіді самого цільового сайту (після `200 Connection Established` або відповіді SOCKS5 `00`) передаються як є.
+
+      | Код | HTTP | SOCKS5 | Значення | Що робити |
+      |---|---|---|---|---|
+      | 1001 | 407 | статус автентифікації 1 | Неправильне ім'я користувача або пароль | Перевірте логін, пароль і дозволені IP |
+      | 1002 | 407 | немає прийнятного методу (`FF`) | Потрібна авторизація на проксі | Передайте логін і пароль (HTTP Basic / SOCKS5 username-password) |
+      | 1003 | 407 | статус автентифікації 1 | Неправильні параметри логіна | Перевірте параметри в імені користувача: коди, `sid`, `ttl`, їхній порядок і роздільники |
+      | 1004 | 407 | статус автентифікації 1 | Трафік закінчився | Додайте трафік у замовлення (або в ліміт саб-користувача / профілю) |
+      | 1005 | 403 | `02` | Пакет недоступний | Перевірте, що замовлення активне, а пакет в імені користувача ваш |
+      | 1006 | 403 | `02` | Запитаний пул недоступний | Приберіть параметр пулу з імені користувача |
+      | 1007 | 403 | `07` | UDP не дозволено для цього пакета | Використовуйте TCP або пакет з UDP |
+      | 2001 | 429 | `02` | Перевищено ліміт з'єднань | Закрийте невикористовувані з'єднання; ліміт облікового запису або саб-користувача зазначено в особистому кабінеті |
+      | 3001 | 403 | `02` | Цільовий домен заблоковано | Не повторюйте: домен заборонено |
+      | 3002 | 403 | `02` | Цільову IP-адресу заблоковано | Не повторюйте: приватна або заблокована адреса |
+      | 3003 | 403 | `02` | Цільовий порт заблоковано | Використовуйте інший порт |
+      | 3004 | 400 | `07` / `08` | Некоректний запит | Виправте запит: цільову адресу, метод, заголовки, команду SOCKS5 або тип адреси |
+      | 4001 | 503 | `01` | Немає вихідного вузла для запитаної локації | Розширте таргетинг: країна замість міста, без ISP/ASN/`type-mobile` |
+      | 4002 | 503 | `01` | Вихідний вузол недоступний | Повторіть запит; для sticky-сесії використовуйте новий `sid` |
+      | 4003 | 504 | `04` | Тайм-аут вихідного вузла | Повторіть запит; збільште тайм-аут клієнта |
+      | 4004 | 503 | `01` | Вихідний вузол сесії не підтримує UDP | Використовуйте новий `sid` для UDP |
+      | 5001 | 502 | `05` | Цільовий сайт відмовив або недоступний | Перевірте адресу та порт сайту; повторіть пізніше |
+      | 9001 | 503 (`Retry-After: 2`) | `01` | Сервіс перевантажений | Повторіть через 2 секунди |
+      | 9002 | 503 | `01` | Внутрішня помилка проксі | Тимчасова помилка на нашому боці: повторіть запит; якщо помилка повторюється, напишіть у підтримку й зазначте час запиту |
+
+      Статус автентифікації SOCKS5 1 спільний для 1001, 1003 і 1004: розрізнити їх можна через HTTP-порт. UDP-датаграма до забороненої цілі після успішного UDP ASSOCIATE відкидається без відповіді.
   - name: Service
     description: "Зонди здоров'я (без автентифікації)"
 components:
@@ -39,6 +80,17 @@ components:
       type: http
       scheme: bearer
   parameters:
+    ProxyType:
+      in: query
+      name: proxy_type
+      required: true
+      description: 'Резидентський пакет вашого активного замовлення: `standart`, `premium` або `unlimited`'
+      schema:
+        type: string
+        enum:
+          - standart
+          - premium
+          - unlimited
     IdempotencyKey:
       in: header
       name: Idempotency-Key
@@ -50,7 +102,7 @@ components:
         Приймається на ВСІХ методах, що змінюють дані (`POST`/`PUT`/`PATCH`/`DELETE`): купівля, продовження, докупівля трафіку, додаткові компоненти та будь-які методи, додані пізніше; явно вказаний на методах, що списують кошти.
 
         * Усі методи, крім операцій із саб-користувачами: збережена відповідь повертається повторно із заголовком `Idempotency-Replayed: true` протягом 7 днів. `409`: запит із цим ключем ще виконується (`idempotency_state: in_progress`) або не завершився, і його результат треба перевірити вручну (`idempotency_state: unknown`; повторно він не виконується). `422`: ключ уже використано з іншим запитом. Відповідь `429` від обмежувача частоти ключ не витрачає, повторюйте з тим самим ключем.
-        * Методи саб-користувачів (створення, `data/add`, `data/subtract`): ключ передається провайдеру проксі, і повтор протягом 24 годин не змінить квоту двічі. `409`: операція ще виконується або ключ використано з іншими даними.
+        * Методи саб-користувачів (створення, `data/add`, `data/subtract`): ключ зберігається разом з операцією 24 години, і повтор протягом цього часу не змінить квоту двічі. `409`: операція ще виконується або ключ використано з іншими даними.
 
         Без заголовка запити виконуються як зазвичай, без цих гарантій.
       schema:
@@ -60,7 +112,7 @@ components:
   responses:
     BadRequest:
       description: |
-        Некоректний запит; причина в `message`. Більшість перевірок відповідає JSON (`ApiError`), деякі відповідають звичайним текстом (`Content-Type: text/plain`): `Invalid proxy type`, `User don't have active order with this proxy type`, `User resident not set for user` (методи резидентських проксі), `Addon not available for this product`, `Invalid addons_json` і перевірки кількості додаткових компонентів (методи компонентів, купівля та розрахунок із компонентами), а також помилки проксі-сервера в `signature/set` і `del-np/set`.
+        Некоректний запит; причина в `message`. Більшість перевірок відповідає JSON (`ApiError`), деякі відповідають звичайним текстом (`Content-Type: text/plain`): `Invalid proxy type`, `User don't have active order with this proxy type`, `Residential access is not set up for this account` (методи резидентських проксі), `Addon not available for this product`, `Invalid addons_json` і перевірки кількості додаткових компонентів (методи компонентів, купівля та розрахунок із компонентами), а також помилки проксі-сервера в `signature/set` і `del-np/set`.
       content:
         application/json:
           schema:
@@ -82,8 +134,8 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-    UpstreamError:
-      description: 'Провайдер проксі недоступний або відповів помилкою (`Upstream error: <status>`)'
+    TemporaryError:
+      description: Тимчасова помилка на нашому боці; повторіть пізніше (`Temporarily unavailable, retry later`)
       content:
         application/json:
           schema:
@@ -103,6 +155,30 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
+    Unavailable:
+      description: Тимчасово недоступно, повторіть пізніше
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    NotUpdated:
+      description: |
+        Доступно після оновлення замовлення: замовлення ще не має профілів і формату рядка реселера (`features_new` у відомостях про замовлення `GET /user/api/proxies/profile` дорівнює false). Повідомлення: `Profiles are available after the order update` / `Available after the order update`
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Refused:
+      description: |
+        Помилка перевірки або запит відхилено; нічого не змінилося. `code` називає причину, `message` пояснює її. Коди: `validation`, `not_found`, `profiles_not_for_plan`, `profiles_off`, `profiles_full`, `profile_deleted`, `profile_other_order`, `profile_no_own_limit`, `os_off`, `isp_off`, `speed_off`, `type_off` (`<name>_off`: параметр вимкнено в `features`), `speed_not_in_plan`, `type_premium_only`, `type_needs_country`, `isp_not_mobile`, `order_off`, `traffic_short`, `traffic_conflict`, `rotation_too_often`, `revision_conflict`, `login_taken`, `login_format_not_allowed`; будь-яка інша відмова: `rejected`. 400 звичайним текстом: немає активного замовлення `proxy_type`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+        text/plain:
+          schema:
+            type: string
+            example: User don't have active order with this proxy type
     IdempotencyMismatch:
       description: Цей Idempotency-Key уже використано з іншим запитом
       content:
@@ -147,9 +223,12 @@ components:
           type: boolean
         message:
           type: string
+        code:
+          type: string
+          description: Причина відмови в операції з резидентськими проксі (див. відповідь `400` методів профілів); в інших помилках поля немає
         rejected:
           type: boolean
-          description: 'Операції із саб-користувачами: `true`, якщо провайдер відхилив операцію і нічого не змінилося'
+          description: 'Операції із саб-користувачами: `true`, якщо операцію відхилено і нічого не змінилося'
         idempotency_state:
           type: string
           enum:
@@ -440,8 +519,11 @@ components:
         name:
           type: string
         data:
-          type: integer
-          description: Обсяг у ГБ (1 ГБ = 1 073 741 824 байт), не більше 100 000
+          type: number
+          format: double
+          minimum: 0.01
+          maximum: 100000
+          description: Обсяг у ГБ (1 ГБ = 1 073 741 824 байт), не більше 100 000. Дробові значення до 2 знаків після коми, наприклад `1.5` або `0.25`; якщо знаків більше, відповідь 400. Обсяг переводиться в байти й округлюється до цілого байта.
         data_bytes:
           type: integer
           format: int64
@@ -463,8 +545,11 @@ components:
         proxy_type:
           type: string
         data:
-          type: integer
-          description: Обсяг у ГБ (1 ГБ = 1 073 741 824 байт), не більше 100 000
+          type: number
+          format: double
+          minimum: 0.01
+          maximum: 100000
+          description: Обсяг у ГБ (1 ГБ = 1 073 741 824 байт), не більше 100 000. Дробові значення до 2 знаків після коми, наприклад `1.5` або `0.25`; якщо знаків більше, відповідь 400. Обсяг переводиться в байти й округлюється до цілого байта.
         data_bytes:
           type: integer
           format: int64
@@ -474,22 +559,24 @@ components:
     AnalyticsSeries:
       type: object
       description: |
-        Відповідь провайдера без змін. Її вигляд залежить від `kind`:
+        Її вигляд залежить від `kind`:
         * `overall`: `results` містять інтервали часу `{timestamp, data, requests}`, порожні інтервали приходять з нулями; на короткому вікні інтервали погодинні, на довгому подобові;
         * `domains`: `results` містять хости `{hostname, data, requests}` за спаданням `data`; `count` немає;
         * `connections`: `results` містять відкриті зараз з'єднання `{user_id, package_id, server_ip, connections}`; періоду (`timezone`, `start`, `end`) немає.
+
+        Після оновлення замовлення інтервали та хости можуть містити більше показників (наприклад, `completed`, `errors`), а у відповідь `connections` додається загальна кількість з'єднань `connections`.
       properties:
         count:
           type: integer
-          description: Усього результатів (`overall`)
+          description: Усього результатів на всіх сторінках (`overall`)
         next:
           type: string
           nullable: true
-          description: Посилання на наступну сторінку
+          description: 'URL наступної сторінки: цей самий метод із тим самим запитом і наступним `offset`; `null` на останній сторінці'
         previous:
           type: string
           nullable: true
-          description: Посилання на попередню сторінку
+          description: 'URL попередньої сторінки: цей самий метод із тим самим запитом і попереднім `offset`; `null` на першій сторінці'
         timezone:
           type: string
         start:
@@ -506,7 +593,7 @@ components:
               timestamp:
                 type: string
                 format: date-time
-                description: Початок інтервалу (`overall`)
+                description: Початок інтервалу (`overall`), наприклад `2026-12-01T13:00:00Z`
               hostname:
                 type: string
                 description: Хост призначення (`domains`)
@@ -525,14 +612,14 @@ components:
                 description: ID пакета (`connections`)
               server_ip:
                 type: string
-                description: IP шлюзу, на якому відкриті з'єднання (`connections`)
+                description: Непрозора мітка групи з'єднань (`connections`), однакова між викликами, наприклад `3f2a9c1b7d4e`; це не адреса
               connections:
                 type: integer
                 description: Відкритих з'єднань (`connections`)
     SubUserOrderState:
       type: object
       nullable: true
-      description: Стан квоти саб-користувача ПІСЛЯ операції (null, якщо провайдер не повернув замовлення)
+      description: Стан квоти саб-користувача ПІСЛЯ операції (`null`, якщо він невідомий)
       properties:
         proxy_password:
           type: string
@@ -548,74 +635,92 @@ components:
           type: integer
           format: int64
           description: Залишилось байтів (при перевитраті може бути від'ємним)
-    Country:
+    PlaceRef:
       type: object
+      description: Батьківська локація запису
       properties:
         code:
           type: string
-          maxLength: 10
-          description: "ISO код країни"
         name:
           type: string
-          maxLength: 255
-          description: "Назва країни"
+          description: Назва; порожня, якщо невідома
       required:
         - code
         - name
-    Region:
+    PlaceDevices:
       type: object
+      description: |
+        Кількість пристроїв у локації. Показується обліковим записам реселерів (після оновлення замовлення для будь-якого пакета; усім обліковим записам, коли ці дані відкриють для всіх); в інших випадках і в батьківських локаціях поля немає.
       properties:
-        code:
-          type: string
-          maxLength: 10
-          description: "Код регіону або штату"
-        name:
-          type: string
-          maxLength: 255
-          description: "Назва регіону або штату"
-        country:
-          $ref: '#/components/schemas/Country'
-      required:
-        - code
-        - name
-        - country
-    City:
-      type: object
-      properties:
-        code:
-          type: string
-          maxLength: 50
-          description: "Код міста, зазвичай слаг"
-        name:
-          type: string
-          maxLength: 255
-          description: "Назва міста"
-        country:
-          $ref: '#/components/schemas/Country'
-        region:
-          type: object
+        devices:
+          type: integer
           nullable: true
+          description: 'Скільки пристроїв доступно зараз; `null`: невідомо'
+    Country:
+      allOf:
+        - type: object
           properties:
             code:
               type: string
               maxLength: 10
-              description: "Код регіону"
+              description: ISO код країни, для рядка проксі та наступного рівня
             name:
               type: string
               maxLength: 255
-              description: "Назва регіону"
+              description: Назва країни
           required:
             - code
             - name
-      required:
-        - code
-        - name
-        - country
+        - $ref: '#/components/schemas/PlaceDevices'
+    Region:
+      allOf:
+        - type: object
+          properties:
+            code:
+              type: string
+              maxLength: 10
+              description: Код регіону або штату
+            name:
+              type: string
+              maxLength: 255
+              description: Назва регіону або штату
+            country:
+              $ref: '#/components/schemas/PlaceRef'
+          required:
+            - code
+            - name
+            - country
+        - $ref: '#/components/schemas/PlaceDevices'
+    City:
+      allOf:
+        - type: object
+          properties:
+            code:
+              type: string
+              maxLength: 50
+              description: Код міста, зазвичай слаг; унікальний лише в межах свого регіону
+            name:
+              type: string
+              maxLength: 255
+              description: Назва міста
+            country:
+              $ref: '#/components/schemas/PlaceRef'
+            region:
+              allOf:
+                - $ref: '#/components/schemas/PlaceRef'
+              nullable: true
+          required:
+            - code
+            - name
+            - country
+            - region
+        - $ref: '#/components/schemas/PlaceDevices'
     PagedCountriesResponse:
       type: object
       properties:
         count:
           type: integer
+          description: 'Кількість записів у `results`: увесь список, без пагінації'
         results:
           type: array
           items:
@@ -628,6 +733,7 @@ components:
       properties:
         count:
           type: integer
+          description: 'Кількість записів у `results`: увесь список, без пагінації'
         results:
           type: array
           items:
@@ -640,6 +746,7 @@ components:
       properties:
         count:
           type: integer
+          description: 'Кількість записів у `results`: увесь список, без пагінації'
         results:
           type: array
           items:
@@ -648,38 +755,43 @@ components:
         - count
         - results
     Isp:
-      type: object
-      properties:
-        code:
-          type: string
-          description: "Код провайдера, зазвичай слаг"
-        name:
-          type: string
-          description: "Ім'я провайдера"
-        country:
-          $ref: '#/components/schemas/Country'
-        region:
-          type: object
-          nullable: true
+      allOf:
+        - type: object
           properties:
             code:
               type: string
-              description: "Код регіону"
+              description: Код ISP (slug) для рядка проксі
             name:
               type: string
-              description: "Назва регіону"
+              description: Ім'я провайдера
+            type:
+              type: string
+              enum:
+                - resi
+                - mobile
+                - both
+              description: Тип ISP, після оновлення замовлення (`mobile` і `both` вибираються через `-type-mobile`)
+            country:
+              $ref: '#/components/schemas/PlaceRef'
+            region:
+              allOf:
+                - $ref: '#/components/schemas/PlaceRef'
+              nullable: true
+              description: Регіон, за яким запитано ISP, або `null`
+            city:
+              $ref: '#/components/schemas/PlaceRef'
           required:
             - code
             - name
-      required:
-        - code
-        - name
-        - country
+            - country
+            - region
+        - $ref: '#/components/schemas/PlaceDevices'
     PagedIspsResponse:
       type: object
       properties:
         count:
           type: integer
+          description: 'Кількість записів у `results`: увесь список, без пагінації'
         results:
           type: array
           items:
@@ -687,6 +799,269 @@ components:
       required:
         - count
         - results
+    PackageFeatures:
+      type: object
+      nullable: true
+      description: |
+        Поле `features` відомостей про замовлення (`GET /user/api/proxies/profile`): які додаткові параметри рядка проксі обслуговує пакет замовлення. Поле з'являється після оновлення замовлення. Вимкнений параметр у рядку проксі ігнорується (з'єднання обслуговується без нього), а в профілі відхиляється (`<name>_off`). Sticky/ротація, країна, регіон, місто та прапорець `-udp` доступні завжди. `null`: поки невідомо.
+      properties:
+        speed:
+          type: boolean
+          description: speed, speedmode, fallback
+        type:
+          type: boolean
+          description: type-mobile
+        os:
+          type: boolean
+        isp:
+          type: boolean
+        profiles:
+          type: boolean
+          description: Збережені профілі замовлення
+    Profile:
+      type: object
+      description: |
+        Профіль замовлення (пакети `standart` і `premium`, після оновлення замовлення): збережені параметри рядка проксі з власним логіном або власним IP-портом і необов'язковим власним лімітом трафіку. Трафік профілю списується із замовлення (і з ліміту профілю, якщо його задано).
+      properties:
+        profile:
+          type: string
+          format: uuid
+        name:
+          type: string
+        plan:
+          type: string
+          enum:
+            - standart
+            - premium
+        login:
+          type: string
+          nullable: true
+          description: Ім'я користувача профілю (`rp_…`), використовується з `proxy_password` замовлення
+        country:
+          type: string
+          nullable: true
+        region:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        isp:
+          type: string
+          nullable: true
+        sticky:
+          type: boolean
+        ttl_secs:
+          type: integer
+          nullable: true
+        os:
+          type: string
+          nullable: true
+        session_mode:
+          type: integer
+          nullable: true
+          enum:
+            - 1
+            - 2
+        udp:
+          type: boolean
+        speed:
+          type: string
+          nullable: true
+        speedmode:
+          type: string
+          nullable: true
+        fallback:
+          type: string
+          nullable: true
+        type:
+          type: string
+          nullable: true
+          enum:
+            - mobile
+        allowed_ips:
+          type: array
+          items:
+            type: string
+          description: 'Адреси або префікси клієнтів, які підключаються без пароля; порожньо: лише за логіном'
+        port:
+          type: integer
+          nullable: true
+          description: Порт профілю, коли задано `allowed_ips` (спільний діапазон 10000–20000)
+        connection:
+          type: object
+          description: |
+            Як підключатися: за паролем `{host, http_port, socks5_port, login, auth: "password"}`; за IP `{host, port, protocols: ["http", "socks5"], auth: "ip"}`
+          properties:
+            host:
+              type: string
+            http_port:
+              type: integer
+            socks5_port:
+              type: integer
+            port:
+              type: integer
+            login:
+              type: string
+            protocols:
+              type: array
+              items:
+                type: string
+            auth:
+              type: string
+              enum:
+                - password
+                - ip
+        traffic:
+          type: object
+          description: Власний ліміт профілю; байти десятковими рядками, `null`, якщо ліміту немає
+          properties:
+            own_limit:
+              type: boolean
+            cap_bytes:
+              type: string
+              nullable: true
+            spent_bytes:
+              type: string
+              nullable: true
+            left_bytes:
+              type: string
+              nullable: true
+        rotation:
+          type: object
+          nullable: true
+          description: |
+            Публічне посилання ротації IP профілю; `null`: посилання немає. `url` повертається під час кожного читання профілів (`GET /user/api/proxies/profiles`) і діє, доки посилання не випустять заново (`POST …/rotation`) або не відкличуть (`DELETE …/rotation`).
+          properties:
+            url:
+              type: string
+              nullable: true
+              description: '`null`: посилання неможливо показати; випустіть нове через `POST …/rotation`'
+    ProfileRequest:
+      type: object
+      description: |
+        Налаштування профілю, як у рядку проксі. Невідомі поля та значення `null` відкидаються. Правила: `os` і `session_mode` лише для `premium` і sticky; `speed` лише для sticky; `type: mobile` лише для `premium` із зазначеною країною; параметри, вимкнені в `features`, відхиляються (`<name>_off`).
+      properties:
+        name:
+          type: string
+        country:
+          type: string
+        region:
+          type: string
+        city:
+          type: string
+        isp:
+          type: string
+        sticky:
+          type: boolean
+          description: Утримувати один IP (sticky-сесія); за замовчуванням false
+        ttl_secs:
+          type: integer
+        os:
+          type: string
+          enum:
+            - windows
+            - macos
+            - linux
+            - android
+            - ios
+            - other
+        session_mode:
+          type: integer
+          enum:
+            - 1
+            - 2
+        speed:
+          type: string
+          enum:
+            - medium
+            - high
+        speedmode:
+          type: string
+          enum:
+            - first
+            - window
+            - all
+        fallback:
+          type: string
+          enum:
+            - best
+        type:
+          type: string
+          enum:
+            - mobile
+            - resi
+          description: '`mobile`: мобільний ISP цієї локації (`-type-mobile`); `resi` або поле не задано: будь-який ISP'
+        udp:
+          type: boolean
+          description: Прапорець `-udp` (sticky-сесія з підтримкою UDP)
+        allowed_ips:
+          type: array
+          items:
+            type: string
+          description: 'Адреси або префікси (`203.0.113.7`, `198.51.100.0/24`), які підключаються до порту профілю без пароля; порожньо: лише за логіном'
+        cap_bytes:
+          type: string
+          description: Початковий ліміт трафіку профілю під час створення, байти десятковим рядком; далі через `…/data/add|subtract`
+      required:
+        - name
+    LoginFormat:
+      type: object
+      description: |
+        Формат рядка проксі реселера (після оновлення замовлення). Діє для реселера та всіх його саб-користувачів; рядок завжди починається з логіна.
+      properties:
+        success:
+          type: boolean
+        available:
+          type: boolean
+          description: '`false`: це не обліковий запис реселера або замовлення ще не має формату рядка (`features_new` дорівнює false); інших полів тоді немає'
+        login:
+          type: string
+          nullable: true
+        original:
+          type: boolean
+          description: Рядки `plan-…` приймаються (за замовчуванням true)
+        standard:
+          type: boolean
+          description: Стандартний рядок `login-key-value` приймається (за замовчуванням true); закрити його можна, лише задавши власний формат
+        revision:
+          type: string
+          description: Ревізія для `expected_revision` наступного `PUT`
+        definition:
+          type: object
+          nullable: true
+          description: |
+            `null`: стандартний рядок. Інакше `between` (роздільник між параметрами) і `equals` (роздільник перед значенням), кожен із них один із `- _ . ~ ; , =`, і `names`, ваші назви ключів (`[a-z0-9_]{1,16}`): country, region, city, isp, os, sid, ttl, session_ttl, session_mode, failover_after, rotation, allow_relaxed_geo, speed, speedmode, fallback, type, plan, udp. Приклад: `{"between": "_", "equals": "-", "names": {"country": "c", "region": "state"}}` → `shop24_c-us_state-texas`.
+          properties:
+            between:
+              type: string
+            equals:
+              type: string
+            names:
+              type: object
+              additionalProperties:
+                type: string
+      required:
+        - success
+        - available
+    LoginFormatUpdate:
+      type: object
+      description: |
+        `expected_revision` і принаймні одне інше поле; незазначені поля залишаються як були. Застосовується до нових з'єднань менш ніж за секунду; відкриті з'єднання не обриваються.
+      properties:
+        expected_revision:
+          type: string
+          description: '`revision` із `GET`; якщо формат за цей час змінили, відповідь `409 revision_conflict`'
+        definition:
+          type: object
+          nullable: true
+          description: 'Як у `LoginFormat.definition`; `null`: повернутися до стандартного рядка'
+        original:
+          type: boolean
+        standard:
+          type: boolean
+      required:
+        - expected_revision
     CreateOrderAddonRequest:
       type: object
       properties:
@@ -748,7 +1123,7 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/orders/{order_id}/del-np/set:
     post:
       tags:
@@ -1167,6 +1542,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/orders/calculate:
     get:
       tags:
@@ -1402,7 +1779,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/me:
     get:
       tags:
@@ -1643,6 +2020,8 @@ paths:
           $ref: '#/components/responses/IdempotencyMismatch'
         '500':
           $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/orders/{id}/tag:
     post:
       tags:
@@ -1737,17 +2116,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/profile:
     get:
       tags:
         - Residential Proxies
-      summary: "Трафік власника облікового запису"
-      description: "Повертає загальний і залишковий обсяг даних батьківського облікового запису для вказаного типу проксі, агрегований за замовленнями власника. На відміну від endpoint-ів субкористувача, тут показано дані власника облікового запису, а не субкористувача."
+      summary: 'Відомості про замовлення: трафік, дані доступу та параметри пакета'
+      description: |
+        Відомості про замовлення пакета `proxy_type`: власний загальний і залишковий обсяг трафіку власника облікового запису (не саб-користувача), дані доступу для рядка проксі та, після оновлення замовлення, параметри його пакета. Це не профіль: збережені профілі повертає `GET /user/api/proxies/profiles`. `features_new` показує, чи вже має замовлення профілі та формат рядка реселера. `plan`, `status`, `expires` і `features` додаються після оновлення замовлення. У `unlimited` немає ліміту трафіку; його показники трафіку можуть бути нульовими.
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: Тип проксі (standart | premium | unlimited)
+          description: 'Тип проксі: `standart`, `premium` або `unlimited`'
           schema:
             type: string
       responses:
@@ -1772,12 +2154,38 @@ paths:
                   proxy_password:
                     type: string
                     description: "Пароль проксі-сервера батьківського облікового запису"
+                  proxy_username:
+                    type: string
+                    nullable: true
+                    description: Логін, початок імені користувача в рядку проксі; `null`, якщо він невідомий
+                  features_new:
+                    type: boolean
+                    description: Для замовлення ввімкнено профілі (`/user/api/proxies/profiles`) і формат рядка реселера
+                  plan:
+                    type: string
+                    enum:
+                      - standart
+                      - premium
+                      - unlimited
+                    description: Пакет замовлення; є після оновлення замовлення
+                  status:
+                    type: string
+                    nullable: true
+                    description: Статус замовлення (`active`, …); є після оновлення замовлення
+                  expires:
+                    type: string
+                    format: date-time
+                    nullable: true
+                    description: 'Закінчення замовлення; `null`: без дати закінчення; є після оновлення замовлення'
+                  features:
+                    $ref: '#/components/schemas/PackageFeatures'
                 required:
                   - success
                   - data
                   - data_remain
                   - data_spent
                   - proxy_password
+                  - features_new
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1785,7 +2193,7 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/proxies/analytics/{kind}:
     get:
       tags:
@@ -1800,6 +2208,10 @@ paths:
         * `connections`: з'єднання, відкриті просто зараз (без періоду).
 
         За замовчуванням враховується лише власний трафік облікового запису. Передайте `include_sub_users=true`, щоб додати всіх саб-користувачів облікового запису.
+
+        Після оновлення замовлення період рахується цілими днями (UTC; `timezone` приймається й ігнорується): `start` і `end` приймають ті самі формати, дата-час обрізається до дня, а `end` рівно о `00:00` цей день не враховує; без `end` період закінчується сьогодні, без `start` охоплює 7 днів до `end`. `requests` доступні для періодів до 31 дня: довший період `overall` дає трафік по днях із `requests: 0`; `domains` приймає період до 31 дня. `limit` (1–1024) і `offset` розбивають на сторінки `overall` і `domains`: без `limit` `overall` повертає весь період, а `domains` до 1024 хостів.
+
+        `next` і `previous`: посилання на сусідні сторінки (`null` на краях).
       parameters:
         - in: path
           name: kind
@@ -1814,7 +2226,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Тип проксі (standart | premium | unlimited)
+          description: 'Тип проксі: `standart`, `premium` або `unlimited`'
           schema:
             type: string
         - in: query
@@ -1844,7 +2256,7 @@ paths:
         - in: query
           name: limit
           required: false
-          description: Розмір сторінки
+          description: Розмір сторінки; для переходу між сторінками використовуйте `next` / `previous` з відповіді
           schema:
             type: integer
         - in: query
@@ -1867,19 +2279,19 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/proxies/sub-user/{user_id}/analytics/{kind}:
     get:
       tags:
         - Residential Proxies
       summary: Статистика саб-користувача
       description: |
-        Та сама статистика для одного саб-користувача облікового запису. Доступ перевіряє провайдер: запит іде від імені облікового запису, а він бачить лише своїх саб-користувачів.
+        Та сама статистика для одного саб-користувача облікового запису. Обліковий запис бачить лише своїх саб-користувачів. Правила періоду такі самі, як у `GET /user/api/proxies/analytics/{kind}`.
       parameters:
         - in: path
           name: user_id
           required: true
-          description: ID саб-користувача в провайдера
+          description: ID саб-користувача (`user_id` зі списку саб-користувачів)
           schema:
             type: string
         - in: path
@@ -1895,7 +2307,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Тип проксі (standart | premium | unlimited)
+          description: 'Тип проксі: `standart`, `premium` або `unlimited`'
           schema:
             type: string
         - in: query
@@ -1919,7 +2331,7 @@ paths:
         - in: query
           name: limit
           required: false
-          description: Розмір сторінки
+          description: Розмір сторінки; для переходу між сторінками використовуйте `next` / `previous` з відповіді
           schema:
             type: integer
         - in: query
@@ -1942,7 +2354,7 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/proxies/sub-users:
     get:
       tags:
@@ -1952,7 +2364,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Тип проксі (standart | premium | unlimited)
+          description: 'Тип проксі: `standart`, `premium` або `unlimited`'
           schema:
             type: string
         - in: query
@@ -1968,7 +2380,7 @@ paths:
         - in: query
           name: search
           required: false
-          description: Пошук у провайдера за ім'ям або логіном саб-користувача
+          description: Пошук за ім'ям або логіном саб-користувача
           schema:
             type: string
       responses:
@@ -1993,6 +2405,12 @@ paths:
                           type: string
                         first_name:
                           type: string
+                        username:
+                          type: string
+                          description: Логін саб-користувача, початок його рядка проксі; є після оновлення замовлення
+                        is_active:
+                          type: boolean
+                          description: Саб-користувача ввімкнено; є після оновлення замовлення
                         proxy_password:
                           type: string
                         data:
@@ -2015,7 +2433,7 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/proxies/sub-user/{user_id}:
     get:
       tags:
@@ -2030,7 +2448,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Тип проксі (standart | premium | unlimited)
+          description: 'Тип проксі: `standart`, `premium` або `unlimited`'
           schema:
             type: string
       responses:
@@ -2053,6 +2471,12 @@ paths:
                           type: string
                         first_name:
                           type: string
+                        username:
+                          type: string
+                          description: Логін саб-користувача, початок його рядка проксі; є після оновлення замовлення
+                        is_active:
+                          type: boolean
+                          description: Саб-користувача ввімкнено; є після оновлення замовлення
                         proxy_password:
                           type: string
                         data:
@@ -2075,7 +2499,7 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: Помилка провайдера (саб-користувач може існувати, повторіть запит)
+          description: Збій сервісу (саб-користувач може існувати, повторіть запит)
           content:
             application/json:
               schema:
@@ -2113,11 +2537,13 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: Провайдер не видалив саб-користувача (він ще існує). Видалення вже видаленого саб-користувача вважається успіхом.
+          description: Саб-користувача не видалено (він ще існує). Видалення вже видаленого саб-користувача вважається успіхом.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
     patch:
       tags:
         - Residential Proxies
@@ -2131,7 +2557,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Тип проксі (standart | premium | unlimited)
+          description: 'Тип проксі: `standart`, `premium` або `unlimited`'
           schema:
             type: string
       requestBody:
@@ -2162,6 +2588,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/sub-user:
     post:
       tags:
@@ -2174,7 +2602,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Тип проксі (standart | premium | unlimited)
+          description: 'Тип проксі: `standart`, `premium` або `unlimited`'
           schema:
             type: string
       requestBody:
@@ -2188,8 +2616,11 @@ paths:
                 name:
                   type: string
                 data:
-                  type: integer
-                  description: Обсяг у ГБ (1 ГБ = 1 073 741 824 байт), не більше 100 000
+                  type: number
+                  format: double
+                  minimum: 0.01
+                  maximum: 100000
+                  description: Обсяг у ГБ (1 ГБ = 1 073 741 824 байт), не більше 100 000. Дробові значення до 2 знаків після коми, наприклад `1.5` або `0.25`; якщо знаків більше, відповідь 400. Обсяг переводиться в байти й округлюється до цілого байта.
                 data_bytes:
                   type: integer
                   format: int64
@@ -2215,6 +2646,12 @@ paths:
                           type: string
                         first_name:
                           type: string
+                        username:
+                          type: string
+                          description: Логін саб-користувача, початок його рядка проксі; є після оновлення замовлення
+                        is_active:
+                          type: boolean
+                          description: Саб-користувача ввімкнено; є після оновлення замовлення
                         proxy_password:
                           type: string
                         data:
@@ -2230,7 +2667,7 @@ paths:
                         - data
                         - data_spent
         '400':
-          description: 'Помилка перевірки, або провайдер відхилив запит (`rejected: true`); нічого не створено'
+          description: 'Помилка перевірки, або запит відхилено (`rejected: true`); нічого не створено'
           content:
             application/json:
               schema:
@@ -2246,11 +2683,13 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: 'Провайдер недоступний: результат НЕВІДОМИЙ; повторіть із тим самим Idempotency-Key'
+          description: 'Сервіс недоступний: результат НЕВІДОМИЙ; повторіть із тим самим Idempotency-Key'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/sub-user/{user_id}/data/add:
     post:
       tags:
@@ -2266,7 +2705,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Тип проксі (standart | premium | unlimited)
+          description: 'Тип проксі: `standart`, `premium` або `unlimited`'
           schema:
             type: string
       requestBody:
@@ -2278,8 +2717,11 @@ paths:
               description: Потрібно вказати `data` або `data_bytes`; якщо вказано обидва, використовується `data_bytes`.
               properties:
                 data:
-                  type: integer
-                  description: Обсяг у ГБ (1 ГБ = 1 073 741 824 байт), не більше 100 000
+                  type: number
+                  format: double
+                  minimum: 0.01
+                  maximum: 100000
+                  description: Обсяг у ГБ (1 ГБ = 1 073 741 824 байт), не більше 100 000. Дробові значення до 2 знаків після коми, наприклад `1.5` або `0.25`; якщо знаків більше, відповідь 400. Обсяг переводиться в байти й округлюється до цілого байта.
                 data_bytes:
                   type: integer
                   format: int64
@@ -2303,7 +2745,7 @@ paths:
                   - success
                   - message
         '400':
-          description: 'Помилка перевірки, або провайдер відхилив операцію (`rejected: true`); квота НЕ змінилася'
+          description: 'Помилка перевірки, або операцію відхилено (`rejected: true`); квота НЕ змінилася'
           content:
             application/json:
               schema:
@@ -2319,11 +2761,13 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: 'Провайдер недоступний: результат НЕВІДОМИЙ; повторіть із тим самим Idempotency-Key'
+          description: 'Сервіс недоступний: результат НЕВІДОМИЙ; повторіть із тим самим Idempotency-Key'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/sub-user/{user_id}/data/subtract:
     post:
       tags:
@@ -2339,7 +2783,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Тип проксі (standart | premium | unlimited)
+          description: 'Тип проксі: `standart`, `premium` або `unlimited`'
           schema:
             type: string
       requestBody:
@@ -2351,8 +2795,11 @@ paths:
               description: Потрібно вказати `data` або `data_bytes`; якщо вказано обидва, використовується `data_bytes`.
               properties:
                 data:
-                  type: integer
-                  description: Обсяг у ГБ (1 ГБ = 1 073 741 824 байт), не більше 100 000
+                  type: number
+                  format: double
+                  minimum: 0.01
+                  maximum: 100000
+                  description: Обсяг у ГБ (1 ГБ = 1 073 741 824 байт), не більше 100 000. Дробові значення до 2 знаків після коми, наприклад `1.5` або `0.25`; якщо знаків більше, відповідь 400. Обсяг переводиться в байти й округлюється до цілого байта.
                 data_bytes:
                   type: integer
                   format: int64
@@ -2376,7 +2823,7 @@ paths:
                   - success
                   - message
         '400':
-          description: 'Помилка перевірки, або провайдер відхилив операцію (`rejected: true`); квота НЕ змінилася'
+          description: 'Помилка перевірки, або операцію відхилено (`rejected: true`); квота НЕ змінилася'
           content:
             application/json:
               schema:
@@ -2392,11 +2839,13 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: 'Провайдер недоступний: результат НЕВІДОМИЙ; повторіть із тим самим Idempotency-Key'
+          description: 'Сервіс недоступний: результат НЕВІДОМИЙ; повторіть із тим самим Idempotency-Key'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/sub-user/{user_id}/password:
     post:
       tags:
@@ -2411,7 +2860,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Тип проксі (standart | premium | unlimited)
+          description: 'Тип проксі: `standart`, `premium` або `unlimited`'
           schema:
             type: string
       responses:
@@ -2441,23 +2890,51 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: Провайдер не змінив пароль (старий досі діє)
+          description: Пароль не змінено (старий досі діє)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/countries:
     get:
       tags:
         - Residential Proxies
       summary: Список країн
+      description: |
+        Увесь список приходить однією відповіддю: пагінації немає. Параметри сторінок (`page`, `page_size`, `limit`, `offset`) приймаються для сумісності й ігноруються.
+        Облікові записи реселерів отримують кількість пристроїв для кожного запису (`devices`, див. `PlaceDevices`) і можуть фільтрувати за нею через `min_count` / `max_count`. Після оновлення замовлення записи можуть містити більше полів, а `type` звужує список до мобільних або резидентських ISP.
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: Тип проксі (standart | premium | unlimited)
+          description: 'Тип проксі: `standart`, `premium` або `unlimited`'
           schema:
             type: string
+        - in: query
+          name: min_count
+          required: false
+          description: Лише для облікових записів реселерів. Залишити записи, де доступно не менше вказаної кількості пристроїв (`devices`), включно. Лише цифри. Інші облікові записи отримують 403; до оновлення замовлення фільтр працює лише для пакета `premium` (інакше 400).
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: max_count
+          required: false
+          description: Лише для облікових записів реселерів. Залишити записи, де доступно не більше вказаної кількості пристроїв (`devices`), включно. Не може бути меншим за `min_count`.
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: type
+          required: false
+          description: '`mobile`: локації з мобільними ISP (ISP типу `mobile` або `both`); `resi`: резидентські. Доступно після оновлення замовлення (до цього відповідь 400).'
+          schema:
+            type: string
+            enum:
+              - mobile
+              - resi
       responses:
         '200':
           description: Успішно
@@ -2469,26 +2946,64 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Фільтри за кількістю пристроїв в облікового запису, якому кількість пристроїв не показується
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           $ref: '#/components/responses/ServerError'
+        '502':
+          description: Локації тимчасово недоступні; повторіть пізніше (`Failed to get residential proxy <kind>`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /user/api/proxies/regions:
     get:
       tags:
         - Residential Proxies
       summary: Список регіонів
+      description: |
+        Увесь список приходить однією відповіддю: пагінації немає. Параметри сторінок (`page`, `page_size`, `limit`, `offset`) приймаються для сумісності й ігноруються.
+        Облікові записи реселерів отримують кількість пристроїв для кожного запису (`devices`, див. `PlaceDevices`) і можуть фільтрувати за нею через `min_count` / `max_count`. Після оновлення замовлення записи можуть містити більше полів, а `type` звужує список до мобільних або резидентських ISP.
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: Тип проксі (standart | premium | unlimited)
+          description: 'Тип проксі: `standart`, `premium` або `unlimited`'
           schema:
             type: string
         - in: query
           name: country_code
           required: true
-          description: ISO код країни
+          description: "ISO код країни"
           schema:
             type: string
+        - in: query
+          name: min_count
+          required: false
+          description: Лише для облікових записів реселерів. Залишити записи, де доступно не менше вказаної кількості пристроїв (`devices`), включно. Лише цифри. Інші облікові записи отримують 403; до оновлення замовлення фільтр працює лише для пакета `premium` (інакше 400).
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: max_count
+          required: false
+          description: Лише для облікових записів реселерів. Залишити записи, де доступно не більше вказаної кількості пристроїв (`devices`), включно. Не може бути меншим за `min_count`.
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: type
+          required: false
+          description: '`mobile`: локації з мобільними ISP (ISP типу `mobile` або `both`); `resi`: резидентські. Доступно після оновлення замовлення (до цього відповідь 400).'
+          schema:
+            type: string
+            enum:
+              - mobile
+              - resi
       responses:
         '200':
           description: Успішно
@@ -2500,24 +3015,39 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Фільтри за кількістю пристроїв в облікового запису, якому кількість пристроїв не показується
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           $ref: '#/components/responses/ServerError'
+        '502':
+          description: Локації тимчасово недоступні; повторіть пізніше (`Failed to get residential proxy <kind>`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /user/api/proxies/cities:
     get:
       tags:
         - Residential Proxies
       summary: Список міст
+      description: |
+        Увесь список приходить однією відповіддю: пагінації немає. Параметри сторінок (`page`, `page_size`, `limit`, `offset`) приймаються для сумісності й ігноруються.
+        Облікові записи реселерів отримують кількість пристроїв для кожного запису (`devices`, див. `PlaceDevices`) і можуть фільтрувати за нею через `min_count` / `max_count`. Після оновлення замовлення записи можуть містити більше полів, а `type` звужує список до мобільних або резидентських ISP.
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: Тип проксі (standart | premium | unlimited)
+          description: 'Тип проксі: `standart`, `premium` або `unlimited`'
           schema:
             type: string
         - in: query
           name: country_code
           required: true
-          description: ISO код країни
+          description: "ISO код країни"
           schema:
             type: string
         - in: query
@@ -2526,6 +3056,29 @@ paths:
           description: Код регіону (штату/провінції)
           schema:
             type: string
+        - in: query
+          name: min_count
+          required: false
+          description: Лише для облікових записів реселерів. Залишити записи, де доступно не менше вказаної кількості пристроїв (`devices`), включно. Лише цифри. Інші облікові записи отримують 403; до оновлення замовлення фільтр працює лише для пакета `premium` (інакше 400).
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: max_count
+          required: false
+          description: Лише для облікових записів реселерів. Залишити записи, де доступно не більше вказаної кількості пристроїв (`devices`), включно. Не може бути меншим за `min_count`.
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: type
+          required: false
+          description: '`mobile`: локації з мобільними ISP (ISP типу `mobile` або `both`); `resi`: резидентські. Доступно після оновлення замовлення (до цього відповідь 400).'
+          schema:
+            type: string
+            enum:
+              - mobile
+              - resi
       responses:
         '200':
           description: Успішно
@@ -2537,23 +3090,45 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Фільтри за кількістю пристроїв в облікового запису, якому кількість пристроїв не показується
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           $ref: '#/components/responses/ServerError'
+        '502':
+          description: Локації тимчасово недоступні; повторіть пізніше (`Failed to get residential proxy <kind>`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /user/api/proxies/isps:
     get:
       tags:
         - Residential Proxies
       summary: "Список провайдерів"
-      description: "наявність інтернет-провайдерів у місті; четвертий рівень націлювання після країни, регіону та міста. На відміну від інших кінцевих точок розташування, для цього потрібен повний ланцюжок: потрібні `country_code`, `region_code` ТА `city_code`, оскільки перші провайдери прив’язані до міста. Лише преміальний пакет: каталог провайдерів не підтримується для стандартних і необмежених пакетів, а будь-які інші `proxy_type` відхиляються з 400. Інтернет-провайдери наведено лише для великих міст, тому порожній `results` із `count: 0` є нормальною відповіддю для меншого міста."
+      description: |
+        Інтернет-провайдери (ISP) для параметра `isp` рядка проксі.
+        * ISP усієї країни: лише `country_code`;
+        * ISP регіону: додайте `region_code`;
+        * ISP міста: додайте `city_code` разом із `region_code`. Код міста унікальний лише в межах свого регіону (той самий код може позначати міста в кількох регіонах країни), тому місто завжди вказується разом із регіоном.
+
+        До оновлення замовлення ISP видаються для пакета `premium`, коли вказано всі три параметри: `country_code`, `region_code` і `city_code`; після оновлення для будь-якого пакета та на кожному з трьох рівнів вище. Місто може не мати ISP у списку: порожній `results` із `count: 0` це нормальна відповідь.
+        Увесь список приходить однією відповіддю: пагінації немає. Параметри сторінок (`page`, `page_size`, `limit`, `offset`) приймаються для сумісності й ігноруються.
+        Облікові записи реселерів отримують кількість пристроїв для кожного запису (`devices`, див. `PlaceDevices`) і можуть фільтрувати за нею через `min_count` / `max_count`. Після оновлення замовлення записи можуть містити більше полів, а `type` звужує список до мобільних або резидентських ISP.
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: "Має бути `premium`; Орієнтація на провайдера лише преміум-класу"
+          description: Пакет вашого замовлення (`standart`, `premium`, `unlimited`); до оновлення замовлення лише `premium`
           schema:
             type: string
             enum:
+              - standart
               - premium
+              - unlimited
         - in: query
           name: country_code
           required: true
@@ -2562,16 +3137,39 @@ paths:
             type: string
         - in: query
           name: region_code
-          required: true
-          description: "Код регіону або штату"
+          required: false
+          description: 'Код регіону (код штату/провінції): ISP цього регіону; потрібен разом із `city_code`. До оновлення замовлення обов''язковий завжди'
           schema:
             type: string
         - in: query
           name: city_code
-          required: true
-          description: "Код міста з GET /user/api/proxies/cities"
+          required: false
+          description: 'Код міста з `GET /user/api/proxies/cities`: ISP цього міста; потребує `region_code` (коди міст унікальні в межах регіону). До оновлення замовлення обов''язковий завжди'
           schema:
             type: string
+        - in: query
+          name: min_count
+          required: false
+          description: Лише для облікових записів реселерів. Залишити записи, де доступно не менше вказаної кількості пристроїв (`devices`), включно. Лише цифри. Інші облікові записи отримують 403; до оновлення замовлення фільтр працює лише для пакета `premium` (інакше 400).
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: max_count
+          required: false
+          description: Лише для облікових записів реселерів. Залишити записи, де доступно не більше вказаної кількості пристроїв (`devices`), включно. Не може бути меншим за `min_count`.
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: type
+          required: false
+          description: '`mobile`: локації з мобільними ISP (ISP типу `mobile` або `both`); `resi`: резидентські. Доступно після оновлення замовлення (до цього відповідь 400).'
+          schema:
+            type: string
+            enum:
+              - mobile
+              - resi
       responses:
         '200':
           description: "Успіх"
@@ -2583,8 +3181,520 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Фільтри за кількістю пристроїв в облікового запису, якому кількість пристроїв не показується
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           $ref: '#/components/responses/ServerError'
+        '502':
+          description: Локації тимчасово недоступні; повторіть пізніше (`Failed to get residential proxy <kind>`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /user/api/proxies/password:
+    post:
+      tags:
+        - Residential Proxies
+      summary: Змінити пароль проксі облікового запису
+      description: |
+        Випускає новий пароль проксі для вашого замовлення `proxy_type`, як кнопка «Змінити пароль» в особистому кабінеті. Попередній пароль перестає працювати для нових з'єднань; у саб-користувачів залишаються їхні власні паролі.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: Успішно
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                    example: Proxy password changed successfully
+                  proxy_password:
+                    type: string
+                    nullable: true
+                    description: 'Новий пароль проксі (`null`: цей виклик його не повернув; прочитайте його через `GET /user/api/proxies/profile`)'
+                required:
+                  - success
+                  - message
+                  - proxy_password
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Обліковий запис не має замовлення цього пакета
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          description: Збій сервісу паролів; старий пароль може ще діяти. Перевірте через `GET /user/api/proxies/profile` або повторіть із тим самим Idempotency-Key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /user/api/proxies/login-format:
+    get:
+      tags:
+        - Residential Proxies
+      summary: Формат рядка проксі реселера
+      description: |
+        Формат рядка проксі облікового запису реселера (після оновлення замовлення): роздільники, назви ключів і чи приймаються ще `plan-…` та стандартний рядок. Діє для реселера та всіх саб-користувачів. Якщо це не обліковий запис реселера або замовлення ще не має формату рядка (`features_new` дорівнює false), відповідь: `{"success": true, "available": false}`.
+      parameters:
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: Успішно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginFormat'
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+    put:
+      tags:
+        - Residential Proxies
+      summary: Зберегти формат рядка проксі реселера
+      description: |
+        Зберігає формат і перемикачі `original` / `standard` однією зміною (compare-and-set за `expected_revision`). Лише для облікових записів реселерів. Застосовується до нових з'єднань менш ніж за секунду; відкриті з'єднання не обриваються. Закритий рядок отримує звичайний `407`, без бану.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ProxyType'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginFormatUpdate'
+            example:
+              expected_revision: '0'
+              definition:
+                between: _
+                equals: '-'
+                names:
+                  country: c
+                  region: state
+              original: false
+      responses:
+        '200':
+          description: Формат після зміни
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginFormat'
+        '400':
+          description: |
+            Тіло не складається з `expected_revision` і принаймні одного з `definition`, `original`, `standard` (`Body: …`), або формат відхилено (дві назви неможливо розрізнити, роздільник не зі списку, стандартний рядок закрито без власного формату…); причину зазначено в `message`. 400 звичайним текстом: немає активного замовлення `proxy_type`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: '`Only reseller accounts can set the proxy string format`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '409':
+          description: '`message` містить код `revision_conflict`: формат змінився після вашого `GET`; прочитайте його заново'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+  /user/api/proxies/profiles:
+    get:
+      tags:
+        - Residential Proxies
+      summary: Список профілів
+      description: |
+        Профілі вашого замовлення (`standart` і `premium`, після оновлення замовлення: коли `features_new` у відомостях про замовлення `GET /user/api/proxies/profile` дорівнює true). Профіль зберігає параметри рядка проксі під власним логіном (`rp_…` з паролем замовлення) або на IP-порту для зазначених адрес клієнтів, з необов'язковим власним лімітом трафіку.
+      parameters:
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: Успішно
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  count:
+                    type: integer
+                  profiles:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Profile'
+                required:
+                  - success
+                  - count
+                  - profiles
+        '400':
+          description: '`Profiles exist only for traffic packages` (`unlimited`), або 400 звичайним текстом: немає активного замовлення `proxy_type`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+  /user/api/proxies/profiles/{profile_id}:
+    put:
+      tags:
+        - Residential Proxies
+      summary: Створити або змінити профіль
+      description: |
+        Створює профіль із вашим UUID або приводить його у відповідність до тіла запиту. Повтор того самого тіла нічого не змінює, тому повторювати запит безпечно. Порт IP-профілю може змінитися, лише якщо його новий список адрес перетинається зі списком іншого профілю на цьому порту. Зміни застосовуються до нових з'єднань; зміна `allowed_ips` або налаштувань не зачіпає інші профілі.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: profile_id
+          required: true
+          description: UUID, який вибираєте ви
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/ProxyType'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileRequest'
+            example:
+              name: shop-us
+              country: us
+              region: texas
+              sticky: true
+              ttl_secs: 1800
+              udp: true
+      responses:
+        '200':
+          description: Профіль після зміни
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  profile:
+                    $ref: '#/components/schemas/Profile'
+                required:
+                  - success
+                  - profile
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      tags:
+        - Residential Proxies
+      summary: Видалити профіль
+      description: Закриває логін і порт профілю та обриває його з'єднання. Видалення вже видаленого профілю вважається успіхом.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: profile_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: Успішно
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                    example: Profile deleted
+                required:
+                  - success
+                  - message
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /user/api/proxies/profiles/{profile_id}/rotation:
+    post:
+      tags:
+        - Residential Proxies
+      summary: Випустити посилання ротації IP профілю
+      description: |
+        Випускає публічне посилання (`profile.rotation.url`, `…/user/api/rotate/<token>` цього API), яке змінює IP sticky-сесії профілю. Нове посилання замінює попереднє, і попереднє перестає працювати. Посилання також повертається під час читання профілів (`GET /user/api/proxies/profiles` → `rotation.url`) і діє, доки його не випустять заново або не відкличуть.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: profile_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: Профіль із `rotation.url`
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  profile:
+                    $ref: '#/components/schemas/Profile'
+                required:
+                  - success
+                  - profile
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+    delete:
+      tags:
+        - Residential Proxies
+      summary: Відкликати посилання ротації IP профілю
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: profile_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: Профіль без посилання (`rotation` дорівнює null)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  profile:
+                    $ref: '#/components/schemas/Profile'
+                required:
+                  - success
+                  - profile
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+  /user/api/proxies/profiles/{profile_id}/data/{op}:
+    post:
+      tags:
+        - Residential Proxies
+      summary: Додати або зменшити трафік у ліміті профілю
+      description: |
+        Змінює власний ліміт трафіку профілю (перша зміна створює його). Трафік профілю й надалі списується із замовлення. З тим самим Idempotency-Key повтор не змінить ліміт двічі.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: profile_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: path
+          name: op
+          required: true
+          description: '`add` або `subtract` (будь-яке інше значення: 404)'
+          schema:
+            type: string
+            enum:
+              - add
+              - subtract
+        - $ref: '#/components/parameters/ProxyType'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Потрібно вказати `data` або `data_bytes`; якщо вказано обидва, використовується `data_bytes`.
+              properties:
+                data:
+                  type: number
+                  format: double
+                  minimum: 0.01
+                  maximum: 100000
+                  description: Обсяг у ГБ (1 ГБ = 1 073 741 824 байт), до 2 знаків після коми
+                data_bytes:
+                  type: integer
+                  format: int64
+                  description: Обсяг у байтах, не більше 100 000 ГБ
+      responses:
+        '200':
+          description: Профіль після зміни
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  profile:
+                    $ref: '#/components/schemas/Profile'
+                required:
+                  - success
+                  - profile
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /user/api/rotate/{token}:
+    get:
+      tags:
+        - Residential Proxies
+      summary: Змінити IP профілю за публічним посиланням
+      description: |
+        Публічне посилання з `POST /user/api/proxies/profiles/{profile_id}/rotation`; API-ключ не потрібен: токен і є єдиним ключем, тримайте його в секреті. Sticky-сесія профілю отримує новий IP; відкриті з'єднання профілю перепідключаються. Не частіше ніж раз на секунду для одного посилання. `POST` робить те саме.
+      security: []
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+            minLength: 43
+            maxLength: 43
+      responses:
+        '204':
+          description: IP зміниться
+        '404':
+          description: '`Rotation link not found` (невідоме або відкликане посилання)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: '`Not more than once a second` (також після надто великої кількості невідомих посилань з однієї адреси)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: '`Rotation is temporarily unavailable`; повторіть запит'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+    post:
+      tags:
+        - Residential Proxies
+      summary: Змінити IP профілю за публічним посиланням (POST)
+      description: Те саме, що `GET`.
+      security: []
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+            minLength: 43
+            maxLength: 43
+      responses:
+        '204':
+          description: IP зміниться
+        '404':
+          description: '`Rotation link not found`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: '`Not more than once a second`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: '`Rotation is temporarily unavailable`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /health:
     get:
       tags:
