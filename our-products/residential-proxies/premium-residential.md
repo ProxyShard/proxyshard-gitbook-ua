@@ -20,7 +20,9 @@ icon: crown
 | [Фільтрація Device OS](../p0f-spoofing.md) | Є |
 | Безлімітний тариф           | Немає                                 |
 | Тарифікація                 | За гігабайти (Pay as you go)         |
-| Таргетинг                   | Країна / Регіон / Місто / Оператор   |
+| Таргетинг | Країна, регіон, місто, оператор і тип мережі (`ISP type`). Оператора й тип мережі можна вибрати без регіону й міста. |
+| [Режими сесії](how-to-use-residential-proxies.md) | Sticky, Rotating, Static IP |
+| [Відбір за швидкістю](how-to-use-residential-proxies.md) | Medium — від 10 Мбіт/с, High — від 25 Мбіт/с. За `Fallback → Best` допускається нижча швидкість. |
 | Вартість                    | **$3 / ГБ**                          |
 
 {% hint style="warning" %}

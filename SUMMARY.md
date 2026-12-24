@@ -10,6 +10,10 @@
   * [Standard Residential](our-products/residential-proxies/standard-residential.md)
   * [Premium Residential](our-products/residential-proxies/premium-residential.md)
   * [Unlimited Residential](our-products/residential-proxies/unlimited-residential-proxy.md)
+  * [Сесії та фільтри](our-products/residential-proxies/how-to-use-residential-proxies.md)
+  * [Рядок підключення](our-products/residential-proxies/connection-string.md)
+  * [Профілі (Profiles)](our-products/residential-proxies/profiles.md)
+  * [Користувачі (Users)](our-products/residential-proxies/users.md)
   * [Країни Standard і Unlimited](our-products/residential-proxies/available-countries.md)
   * [Країни Premium](our-products/residential-proxies/premium-available-countries.md)
 * [Датацентрові проксі](our-products/datacenter-proxies.md)
@@ -132,6 +136,12 @@
 ## API та інтеграції <a href="#api-and-integrations" id="api-and-integrations"></a>
 
 * [Початок роботи](proxyshard-api/getting-started.md)
+* [Резидентські проксі через API](proxyshard-api/residential/README.md)
+  * [Профілі та ротація IP](proxyshard-api/residential/profiles.md)
+  * [Користувачі й доступ](proxyshard-api/residential/users.md)
+  * [Статистика](proxyshard-api/residential/statistics.md)
+  * [Налаштування для реселерів](proxyshard-api/residential/resellers.md)
+  * [Помилки й повторні запити](proxyshard-api/residential/errors.md)
 
 ## API ShardX <a href="#shardx-api" id="shardx-api"></a>
 
