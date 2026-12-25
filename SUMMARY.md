@@ -41,6 +41,7 @@
 ## Технології та можливості <a href="#technologies-and-capabilities" id="technologies-and-capabilities"></a>
 
 * [Підміна мережевого відбитка (p0f)](our-products/p0f-spoofing.md)
+* [Маскування затримки](our-products/latency-masking.md)
 * [Про протокол UDP](our-products/about-udp/README.md)
   * [Як виникає витік через WebRTC](our-products/about-udp/how-webrtc-leak-works.md)
   * [Де перевірити витік WebRTC](our-products/about-udp/webrtc-leak-check-tools.md)
