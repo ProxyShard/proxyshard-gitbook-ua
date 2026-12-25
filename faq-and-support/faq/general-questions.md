@@ -30,10 +30,10 @@ icon: circle-question
 
 ## 2. На яких продуктах працює UDP?
 
-UDP підтримується на Datacenter, ISP, Mobile, Standard Residential, Unlimited Residential і Premium Residential з урахуванням таких обмежень:
+UDP працює на Datacenter, ISP, Mobile і на всіх трьох тарифах резидентських проксі.
 
-* На **Standard Residential** та **Unlimited Residential** UDP повністю недоступний у локації <mark style="color:purple;">**США**</mark> :flag\_us:. В інших локаціях тимчасово дозволені лише цільові порти `8443`, `8080`, `3478` і `19302`.
-* На **Premium Residential** UDP доступний, крім окремих міст і деяких пристроїв macOS/iOS. Обмеження портів Standard та Unlimited на Premium не поширюється.
+* На **Standard Residential** і **Unlimited Residential** UDP працює в усіх локаціях. Наразі доступні лише порти призначення `8443`, `8080`, `3478` і `19302`.
+* На тарифі **Premium Residential** це обмеження не діє. В окремих містах UDP недоступний. На macOS та iOS UDP працює, проте в деяких сесіях він може бути недоступний, поки ми оновлюємо пристрої.
 
 Актуальні винятки наведені на сторінках [Про протокол UDP](../../our-products/about-udp/) та [Обмеження](../../our-products/restrictions.md).
 
@@ -58,15 +58,13 @@ UDP підтримується на Datacenter, ISP, Mobile, Standard Residentia
 
 ***
 
-## 5. Які продукти є індивідуальними (одне замовлення - один користувач)?
+## 5. Хто ще може користуватися моєю IP-адресою?
 
-Без шерингу, «в одні руки» продаються:
+На тарифах [Datacenter](../../our-products/datacenter-proxies.md) та [ISP](../../our-products/isp-proxies.md) кожна IP-адреса закріплена за одним клієнтом.
 
-* <mark style="color:purple;">**Datacenter**</mark> проксі - одна IP на одного користувача
-* <mark style="color:purple;">**ISP**</mark> проксі - одна IP на одного користувача
-* <mark style="color:purple;">**Mobile**</mark> проксі - один порт (одна сім-карта) на одного користувача
+Для [мобільних проксі](../../our-products/mobile-proxies.md) ви отримуєте окремий порт з однією SIM-карткою. Оператор може змінити IP-адресу.
 
-Резидентські проксі працюють через спільний пул адрес та індивідуальними не є.
+[Резидентські проксі](../../our-products/residential-proxies/README.md) використовують спільний пул адрес.
 
 ***
 

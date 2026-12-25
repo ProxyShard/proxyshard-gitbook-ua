@@ -1,5 +1,5 @@
 ---
-description: "Програмні рішення для безпечної роботи WebRTC через проксі: ShardBrowser, Vision та інші варіанти."
+description: "Застосунки для роботи з WebRTC через SOCKS5-проксі з підтримкою UDP, зокрема Vision, Octo Browser і ShardBrowser."
 icon: git-alt
 ---
 
@@ -12,12 +12,12 @@ icon: git-alt
 <mark style="color:purple;">**Антидетект-браузери:**</mark>
 
 * [<mark style="color:$success;">Vision</mark>](../../setup-guides/antidetect-browsers/vision-browser.md): доступне та надійне рішення серед платних браузерів із підтримкою UDP, QUIC, Smart Fingerprint та інших корисних функцій. Понад 60% команд на нашому сайті обирають саме його.
+* [Octo Browser](https://blog.octobrowser.net/udp-proxy-support-in-octo-browser): підтримує UDP через SOCKS5 з версії 3.0.6. Якщо проксі підтримує UDP, після перевірки поруч з IP-адресою з’явиться значок `UDP`.
+* [<mark style="color:$tint;">ShardBrowser</mark>](../shardx-launcher.md): наш безкоштовний браузер із відкритим кодом, широким вибором профілів і підтримкою UDP та QUIC.
 
 {% hint style="success" %}
-Поєднання наших [ISP Proxy](https://dashboard.shardx.com/en/isp-proxy) із браузером [Vision](../../setup-guides/antidetect-browsers/vision-browser.md) або безкоштовним [ShardBrowser](../shardx-launcher.md) є одним із рекомендованих варіантів для роботи з UDP через проксі. ISP Proxy також підтримує зміну мережевого відбитка [p0f](../p0f-spoofing.md).
+Для роботи з UDP у [Vision](../../setup-guides/antidetect-browsers/vision-browser.md), [Octo Browser](https://blog.octobrowser.net/udp-proxy-support-in-octo-browser) або безкоштовному [ShardBrowser](../shardx-launcher.md) радимо підключити [ISP Proxy](https://dashboard.shardx.com/en/isp-proxy) через SOCKS5. На ISP-проксі також можна змінювати мережевий відбиток [p0f](../p0f-spoofing.md).
 {% endhint %}
-
-* [<mark style="color:$tint;">ShardBrowser</mark>](../shardx-launcher.md): наше безкоштовне рішення з відкритим вихідним кодом, широким вибором профілів і коректною підтримкою UDP та QUIC.
 
 <mark style="color:purple;">**Windows:**</mark>
 

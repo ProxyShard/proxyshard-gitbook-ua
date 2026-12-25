@@ -24,4 +24,3 @@ icon: comments-question-check
 
 * [Як перевірити працездатність проксі](how-to-check-proxy.md)
 * [Проксі не працюють](proxy-not-working.md)
-* [Локація проксі неправильна!](wrong-proxy-location.md)

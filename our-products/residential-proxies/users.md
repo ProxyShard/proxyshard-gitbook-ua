@@ -41,11 +41,11 @@ icon: users
 
 ## Як перевірити витрати й залишок
 
-Натисніть `Back to users`, щоб повернутися до списку. У стовпці `Used(GB)` видно, скільки трафіку використав користувач, а в `Allocated` — який ліміт йому встановили.
+Натисніть `Back to users`, щоб повернутися до списку. У стовпці `Used(GB)` вказано, скільки трафіку використав користувач. У стовпці `Allocated` ви побачите його ліміт.
 
 Встановлення ліміту не резервує трафік. На першому знімку ліміт користувача становить 23 ГБ, а в замовленні залишилося 5 ГБ. До поповнення замовлення користувач зможе використати щонайбільше 5 ГБ, навіть якщо на його сторінці вказано `23.00 of 23.00 GB`.
 
-Припустімо, що проксі використовує лише цей користувач. Коли він витратить 1 ГБ, на його сторінці залишиться 22 ГБ, а в замовленні — 4 ГБ.
+Припустімо, що трафік використовує лише цей користувач. Після першого гігабайта за його лімітом залишиться 22 ГБ, а в замовленні буде доступно лише 4 ГБ.
 
 ## Як змінити ім’я або ліміт
 
@@ -53,4 +53,4 @@ icon: users
 
 Якщо в замовленні закінчився трафік, збільшення ліміту користувача не допоможе. Натисніть `Add Traffic` угорі вкладки `Users` й [поповніть замовлення](../../site-navigation/buying-and-renewing/buying-residential-proxies.md).
 
-Через API можна [керувати користувачами та їхніми лімітами](../../proxyshard-api/residential/users.md) й [перевіряти витрати за днями й доменами](../../proxyshard-api/residential/statistics.md).
+Через API можна [створити користувача](https://docs.shardx.com/ua/shardx-api/residential-proxies#post-user-api-proxies-sub-user), [отримати список користувачів](https://docs.shardx.com/ua/shardx-api/residential-proxies#get-user-api-proxies-sub-users), [збільшити](https://docs.shardx.com/ua/shardx-api/residential-proxies#post-user-api-proxies-sub-user-user_id-data-add) або [зменшити](https://docs.shardx.com/ua/shardx-api/residential-proxies#post-user-api-proxies-sub-user-user_id-data-subtract) ліміт трафіку й [перевірити обсяг трафіку за днями та доменами](https://docs.shardx.com/ua/shardx-api/residential-proxies#get-user-api-proxies-sub-user-user_id-analytics-kind).

@@ -1,7 +1,5 @@
 ---
-description: >-
-  Навіщо проксі потрібна підтримка UDP і як вона допомагає уникати виявлення
-  антифрод-системами
+description: "Для чого потрібен UDP, як налаштувати підключення через SOCKS5 і перевірити, яку IP-адресу використовує WebRTC."
 icon: shield-exclamation
 ---
 
@@ -9,20 +7,20 @@ icon: shield-exclamation
 
 ### **Зміст**
 
-* [Як працює виявлення через WebRTC](how-webrtc-leak-works.md)
+* [Як виникає витік IP через WebRTC](how-webrtc-leak-works.md)
 * [Як перевірити витік або працездатність WebRTC](webrtc-leak-check-tools.md)
-* [Чому блокування WebRTC не рятує від виявлення](why-blocking-webrtc-doesnt-help.md)
+* [Що змінюється, якщо заблокувати WebRTC](why-blocking-webrtc-doesnt-help.md)
 * [Як встановити Tampermonkey і скрипт для налагодження WebRTC](tampermonkey-webrtc-debug.md)
 * [Результати наших польових тестів](field-test-results.md)
 * [Програмні рішення для ввімкнення WebRTC](webrtc-software-solutions.md)
 * [Доступність UDP за продуктами](#dostupnist-udp-za-produktami)
 * [FAQ (Часті запитання)](../../faq-and-support/faq/)
 
-### **Вступна теорія**
+## Навіщо проксі потрібен UDP
 
-Сучасні антифрод-системи використовують дедалі більше способів визначити реальну IP-адресу та виявити інструменти, які маскують мережевий трафік. Навіть якщо ви використовуєте проксі або <mark style="color:purple;">VPN</mark>, сайт може виявити таке маскування за іншими ознаками.
+Багато онлайн-ігор передають дані через UDP. Цей протокол також використовує QUIC, на якому працює HTTP/3. Браузер також може передавати через UDP трафік WebRTC. Якщо застосунок надсилає ці пакети напряму, сервіс може побачити зовнішню IP-адресу вашої мережі, навіть коли сайт відкривається через проксі.
 
-Один із таких механізмів пов'язаний із <mark style="color:purple;">WebRTC</mark>. Ця технологія може надсилати запити через UDP і розкривати реальну IP-адресу користувача, якщо проксі або клієнтська програма не підтримує UDP чи неправильно спрямовує такий трафік.
+Перевірте, чи підтримує гра або застосунок передавання UDP через SOCKS5 і [чи доступний потрібний порт на вашому тарифі](../restrictions.md).
 
 ## Доступність UDP за продуктами
 
@@ -31,9 +29,9 @@ icon: shield-exclamation
 | [Datacenter](../datacenter-proxies.md) | Є в усіх локаціях |
 | [ISP](../isp-proxies.md) | Є в усіх локаціях |
 | [Mobile](../mobile-proxies.md) | Є |
-| [Standard Residential](../residential-proxies/standard-residential.md) | Є, крім США; діють [обмеження портів](../restrictions.md) |
-| [Unlimited Residential](../residential-proxies/unlimited-residential-proxy.md) | Є, крім США; діють [обмеження портів](../restrictions.md) |
-| [Premium Residential](../residential-proxies/premium-residential.md) | Є в усіх локаціях, [крім окремих міст і пристроїв macOS/iOS](../restrictions.md) |
+| [Standard Residential](../residential-proxies/standard-residential.md) | Так, з [обмеженням портів](../restrictions.md) |
+| [Unlimited Residential](../residential-proxies/unlimited-residential-proxy.md) | Так, з [обмеженням портів](../restrictions.md) |
+| [Premium Residential](../residential-proxies/premium-residential.md) | Так, [крім окремих міст і деяких сесій на macOS та iOS](../restrictions.md) |
 
 Для передавання UDP використовуйте SOCKS5 і програму з підтримкою `UDP ASSOCIATE`. Сумісні варіанти перелічені в розділі [Програмні рішення для ввімкнення WebRTC](webrtc-software-solutions.md).
 

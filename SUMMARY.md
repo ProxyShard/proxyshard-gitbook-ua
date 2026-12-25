@@ -6,7 +6,7 @@
 
 ## Наші продукти <a href="#our-products" id="our-products"></a>
 
-* [Резидентські проксі](our-products/residential-proxies/README.md)
+* [🏠 Резидентські проксі](our-products/residential-proxies/README.md)
   * [Standard Residential](our-products/residential-proxies/standard-residential.md)
   * [Premium Residential](our-products/residential-proxies/premium-residential.md)
   * [Unlimited Residential](our-products/residential-proxies/unlimited-residential-proxy.md)
@@ -42,10 +42,11 @@
 
 * [Підміна мережевого відбитка (p0f)](our-products/p0f-spoofing.md)
 * [Маскування затримки](our-products/latency-masking.md)
-* [Про протокол UDP](our-products/about-udp/README.md)
+* [Unbound UDP](our-products/unbound-udp.md)
+* [🌐 Про протокол UDP](our-products/about-udp/README.md)
   * [Як виникає витік через WebRTC](our-products/about-udp/how-webrtc-leak-works.md)
   * [Де перевірити витік WebRTC](our-products/about-udp/webrtc-leak-check-tools.md)
-  * [Чому блокування WebRTC не рятує від виявлення](our-products/about-udp/why-blocking-webrtc-doesnt-help.md)
+  * [Що змінюється, якщо заблокувати WebRTC](our-products/about-udp/why-blocking-webrtc-doesnt-help.md)
   * [Як встановити Tampermonkey і скрипт для налагодження WebRTC](our-products/about-udp/tampermonkey-webrtc-debug.md)
   * [Результати наших польових тестів](our-products/about-udp/field-test-results.md)
   * [Програмні рішення для ввімкнення WebRTC](our-products/about-udp/webrtc-software-solutions.md)
@@ -74,7 +75,6 @@
   * [Mobile проксі](faq-and-support/faq/mobile-proxies.md)
   * [Як перевірити працездатність проксі](faq-and-support/faq/how-to-check-proxy.md)
   * [Проксі не працюють](faq-and-support/faq/proxy-not-working.md)
-  * [Локація проксі неправильна](faq-and-support/faq/wrong-proxy-location.md)
 
 ## Інструкції з використання <a href="#usage-instructions" id="usage-instructions"></a>
 
@@ -137,12 +137,6 @@
 ## API та інтеграції <a href="#api-and-integrations" id="api-and-integrations"></a>
 
 * [Початок роботи](proxyshard-api/getting-started.md)
-* [Резидентські проксі через API](proxyshard-api/residential/README.md)
-  * [Профілі та ротація IP](proxyshard-api/residential/profiles.md)
-  * [Користувачі й доступ](proxyshard-api/residential/users.md)
-  * [Статистика](proxyshard-api/residential/statistics.md)
-  * [Налаштування для реселерів](proxyshard-api/residential/resellers.md)
-  * [Помилки й повторні запити](proxyshard-api/residential/errors.md)
 
 ## API ShardX <a href="#shardx-api" id="shardx-api"></a>
 

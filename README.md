@@ -12,7 +12,7 @@ icon: hand-wave
   </picture>
 </figure>
 
-Тут ви знайдете все, що потрібно для роботи з проксі ShardX (раніше ProxyShard): опис продуктів, інструкції з налаштування, відповіді на часті запитання та документацію API.
+Тут ви знайдете опис проксі ShardX, інструкції з налаштування, відповіді на поширені запитання та документацію API.
 
 {% hint style="info" %}
 **English version:** [docs.shardx.com/eng](https://docs.shardx.com/eng/)

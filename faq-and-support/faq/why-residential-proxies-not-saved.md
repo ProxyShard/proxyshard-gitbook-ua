@@ -43,6 +43,5 @@ relay-eu.shardx.com:8080:plan-limited-country-de-sid-aaaaaaaaa:xxxxxxxxx
 Якщо після цього ви згенеруєте, наприклад, американські проксі, з'явиться новий рядок з `country-us` та іншим `sid`. Але німецька сесія `sid-aaaaaaaaa` **нікуди не подінеться** і продовжить працювати з тим же IP, доки не закінчиться час сесії.
 
 {% hint style="warning" %}
-Якщо вам потрібна постійна IP, використовуйте [Датацентр](../../our-products/datacenter-proxies.md) або [ISP прокси](../../our-products/isp-proxies.md)\
-Проксі з цих розділів мають статичний IP і видаються лише одному користувачу.
+Якщо потрібна постійна IP-адреса, виберіть [Datacenter](../../our-products/datacenter-proxies.md) або [ISP](../../our-products/isp-proxies.md). IP-адреса залишається за вами протягом усього строку оренди, зокрема й після продовження замовлення.
 {% endhint %}

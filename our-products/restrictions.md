@@ -34,29 +34,23 @@ Stripe і PayPal доступні на датацентрових та ISP-пр�
 
 ## UDP на резидентських проксі
 
-{% hint style="danger" %}
-UDP не працює на [Standard Residential](residential-proxies/standard-residential.md) і [Unlimited Residential](residential-proxies/unlimited-residential-proxy.md) у локації **US** :flag\_us:
-{% endhint %}
-
-Це не наше обмеження. На початку 2026 провайдери в США заборонили вхідні UDP-з'єднання без попередньої ініціації зсередини мережі. Через це UDP Associate на проксі перестав працювати у цьому регіоні.
-
-На інших локаціях Standard і Unlimited підтримують UDP з урахуванням загальних обмежень портів.
-
-На [Premium Residential](residential-proxies/premium-residential.md) UDP доступний у всіх локаціях, крім окремих міст і пристроїв на базі macOS/iOS.
-
 ### Обмеження UDP-портів для Standard та Unlimited
 
-Для Standard та Unlimited тимчасово дозволено UDP-трафік лише на цільові порти `8443`, `8080`, `3478` і `19302`. Решта діапазонів UDP-портів заблоковані. У локації США UDP, як і раніше, повністю недоступний.
+На [Standard Residential](residential-proxies/standard-residential.md) і [Unlimited Residential](residential-proxies/unlimited-residential-proxy.md) UDP працює в усіх локаціях. Наразі доступні лише порти призначення `8443`, `8080`, `3478` і `19302`.
 
-Для Premium Residential цього обмеження портів немає. Для Premium продовжують діяти лише винятки для окремих міст і пристроїв macOS/iOS.
+На [Premium Residential](residential-proxies/premium-residential.md) це обмеження не діє. В окремих містах UDP недоступний.
 
-### `static_mode2` і пристрої macOS/iOS
+### Static IP і підтримка UDP на macOS та iOS <a href="#static_mode2-i-pristroyi-macos-ios" id="static_mode2-i-pristroyi-macos-ios"></a>
 
-`static_mode2` відповідає значенню `Static` у полі `Session mode` для Premium Residential. У цьому режимі проксі утримує вибраний пристрій і не перемикає сесію на інший пристрій, якщо поточний тимчасово виходить із мережі.
+У генераторі проксі на тарифі Premium відкрийте `Session & filters` і виберіть `Session → Static IP`. У [логіні проксі](residential-proxies/connection-string.md) з’явиться `-session_mode-2`. Щоб вибрати цей режим (`static_mode2`) через [API профілів](residential-proxies/profiles.md), передайте `"sticky": true` та `"session_mode": 2`.
 
-Якщо вибраний пристрій недоступний, рядок проксі може перестати відповідати до його повернення або завершення `TTL`. Щоб одразу отримати інший пристрій, створіть новий рядок через `Generate proxy`.
+У режимі `Static IP` сесія залишається прив’язаною до одного пристрою. Якщо пристрій втратить зв’язок, з’єднання перерветься. Підключитися з тією самою IP-адресою можна, якщо пристрій повернеться в мережу до завершення `TTL`. Коли сплине `TTL`, для наступного підключення проксі вибере інший пристрій. Щоб одразу отримати іншу IP-адресу, натисніть `Generate proxy` та скористайтеся новим рядком підключення.
 
-Фільтр `Device OS: macOS` або `iOS` суттєво скорочує доступний пул. Якщо одночасно вибрати місто й провайдера, відповідних пристроїв може не бути, особливо в країнах Tier 2 і Tier 3. UDP також недоступний на частині пристроїв macOS/iOS і в окремих містах.
+{% hint style="info" %}
+На пристроях із **macOS та iOS** UDP працює. Ми ще оновлюємо частину пристроїв, тому в окремих сесіях UDP може бути недоступний. Якщо вам потрібен UDP, перед створенням рядка підключення увімкніть [перемикач `UDP`](residential-proxies/how-to-use-residential-proxies.md) у блоці `Connection`.
+{% endhint %}
+
+Фільтр `Device OS: macOS` або `iOS` суттєво скорочує доступний пул. Якщо одночасно вибрати місто й провайдера, відповідних пристроїв може не бути, особливо в країнах Tier 2 і Tier 3.
 
 ***
 
@@ -84,6 +78,10 @@ UDP не працює на [Standard Residential](residential-proxies/standard-r
 
 Для [датацентрових проксі](datacenter-proxies.md) та [ISP-проксі](isp-proxies.md) діє ліміт: **2 500 підключень на один IP**.
 
+## Використання каналу на Datacenter та ISP
+
+За тривалого високого навантаження на канал ShardX може обмежити швидкість з’єднання. У разі порушення правил сервіс може призупинити доступ до проксі. Докладніше в [умовах використання ShardX](https://shardx.com/uk/terms).
+
 ***
 
 ## Закриті порти
@@ -93,7 +91,7 @@ UDP не працює на [Standard Residential](residential-proxies/standard-r
 IMAP (993) доступний на датацентрових та ISP-проксі.
 {% endhint %}
 
-Через проксі заблоковані з'єднання зі службовими портами, які часто використовуються для атак на сторонні сервіси:
+Щоб захистити сторонні сервіси від атак, ми блокуємо підключення до деяких службових портів. У таблиці наведено лише кілька прикладів.
 
 | Порт | Протокол |
 | ---- | -------- |
